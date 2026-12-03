@@ -159,6 +159,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.iothubs : (
+        can(regex("^[0-9a-zA-Z-]{1,}$", v.name))
+      )
+    ])
+    error_message = "[from iothubValidate.IoTHubName: must match ^[0-9a-zA-Z-]{1,}$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -179,6 +187,22 @@ EOT
       )
     ])
     error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        contains(["B1", "B2", "B3", "F1", "S1", "S2", "S3"], v.sku.name)
+      )
+    ])
+    error_message = "must be one of: B1, B2, B3, F1, S1, S2, S3"
   }
   validation {
     condition = alltrue([
@@ -207,6 +231,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.iothubs : (
+        v.file_upload == null || (v.file_upload.authentication_type == null || (contains(["identityBased", "keyBased"], v.file_upload.authentication_type)))
+      )
+    ])
+    error_message = "must be one of: identityBased, keyBased"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
         v.file_upload == null || (v.file_upload.max_delivery_count == null || (v.file_upload.max_delivery_count >= 1 && v.file_upload.max_delivery_count <= 100))
       )
     ])
@@ -223,10 +255,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.iothubs : (
+        v.endpoint == null || alltrue([for item in v.endpoint : (item.authentication_type == null || (contains(["identityBased", "keyBased"], item.authentication_type)))])
+      )
+    ])
+    error_message = "must be one of: identityBased, keyBased"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
         v.endpoint == null || alltrue([for item in v.endpoint : (item.endpoint_uri == null || (length(item.endpoint_uri) > 0))])
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.endpoint == null || alltrue([for item in v.endpoint : (item.entity_path == null || ((can(regex("^[a-zA-Z0-9][\\w-./~]{0,258}([a-zA-Z0-9])?$", item.entity_path))) || (can(regex("^[a-zA-Z0-9]([-._~/a-zA-Z0-9]{0,258}[a-zA-Z0-9])?$", item.entity_path))) || (can(regex("^[a-zA-Z0-9]([-._a-zA-Z0-9]{0,254}[a-zA-Z0-9])?$", item.entity_path)))))])
+      )
+    ])
+    error_message = "any of: The topic name can contain only letters, numbers, periods, hyphens, tildas, forward slashes and underscores. The namespace must start and end with a letter or number and be less then 260 characters long.; The topic name can contain only letters, numbers, periods, hyphens, tildas, forward slashes and underscores. The namespace must start with a letter or number, and it must end with a letter or number and be less then 260 characters long.; The event hub name can contain only letters, numbers, periods (.), hyphens (-),and underscores (_), up to 256 characters, and it must begin and end with a letter or number."
   }
   validation {
     condition = alltrue([
@@ -243,6 +291,14 @@ EOT
       )
     ])
     error_message = "must be between 10485760 and 524288000"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.endpoint == null || alltrue([for item in v.endpoint : (item.encoding == null || (contains(["Avro", "AvroDeflate", "JSON"], item.encoding)))])
+      )
+    ])
+    error_message = "must be one of: Avro, AvroDeflate, JSON"
   }
   validation {
     condition = alltrue([
@@ -271,6 +327,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.iothubs : (
+        v.endpoint == null || alltrue([for item in v.endpoint : (item.resource_group_name == null || (can(regex("^[-\\w._()]+$", item.resource_group_name))))])
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
         v.endpoint == null || alltrue([for item in v.endpoint : (item.subscription_id == null || (can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", item.subscription_id))))])
       )
     ])
@@ -283,6 +347,14 @@ EOT
       )
     ])
     error_message = "Route Name name can only include alphanumeric characters, periods, underscores, hyphens, has a maximum length of 64 characters, and must be unique."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.route == null || alltrue([for item in v.route : (item.source == null || (contains(["DeviceConnectionStateEvents", "DeviceJobLifecycleEvents", "DeviceLifecycleEvents", "DeviceMessages", "DigitalTwinChangeEvents", "Invalid", "TwinChangeEvents"], item.source)))])
+      )
+    ])
+    error_message = "must be one of: DeviceConnectionStateEvents, DeviceJobLifecycleEvents, DeviceLifecycleEvents, DeviceMessages, DigitalTwinChangeEvents, Invalid, TwinChangeEvents"
   }
   validation {
     condition = alltrue([
@@ -303,10 +375,50 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.iothubs : (
+        v.fallback_route == null || (v.fallback_route.source == null || (contains(["DeviceConnectionStateEvents", "DeviceJobLifecycleEvents", "DeviceLifecycleEvents", "DeviceMessages", "DigitalTwinChangeEvents", "Invalid", "TwinChangeEvents"], v.fallback_route.source)))
+      )
+    ])
+    error_message = "must be one of: DeviceConnectionStateEvents, DeviceJobLifecycleEvents, DeviceLifecycleEvents, DeviceMessages, DigitalTwinChangeEvents, Invalid, TwinChangeEvents"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
         v.fallback_route == null || (v.fallback_route.endpoint_names == null || (alltrue([for x in v.fallback_route.endpoint_names : length(x) >= 0 && length(x) <= 64])))
       )
     ])
     error_message = "must be between 0 and 64 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.network_rule_set == null || alltrue([for item in v.network_rule_set : (item.default_action == null || (contains(["Allow", "Deny"], item.default_action)))])
+      )
+    ])
+    error_message = "must be one of: Allow, Deny"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.network_rule_set == null || alltrue([for item in v.network_rule_set : (item.ip_rule == null || alltrue([for item in item.ip_rule : (can(regex("^[0-9a-zA-Z-:.+%_#*?!(),=@;']{1,128}$", item.name)))]))])
+      )
+    ])
+    error_message = "[from iothubValidate.IoTHubIpRuleName: must match ^[0-9a-zA-Z-:.+%_#*?!(),=@;']{1,128}$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.network_rule_set == null || alltrue([for item in v.network_rule_set : (item.ip_rule == null || alltrue([for item in item.ip_rule : (can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$", item.ip_mask)))]))])
+      )
+    ])
+    error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.network_rule_set == null || alltrue([for item in v.network_rule_set : (item.ip_rule == null || alltrue([for item in item.ip_rule : (item.action == null || (contains(["Allow"], item.action)))]))])
+      )
+    ])
+    error_message = "must be one of: Allow"
   }
   validation {
     condition = alltrue([
@@ -335,11 +447,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.iothubs : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 36 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 21 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
