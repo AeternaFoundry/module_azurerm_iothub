@@ -178,6 +178,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.iothubs : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -213,7 +221,7 @@ EOT
         contains(["B1", "B2", "B3", "F1", "S1", "S2", "S3"], v.sku.name)
       )
     ])
-    error_message = "must be one of: B1, B2, B3, F1, S1, S2, S3"
+    error_message = "must be one of: \"B1\", \"B2\", \"B3\", \"F1\", \"S1\", \"S2\", \"S3\""
   }
   validation {
     condition = alltrue([
@@ -245,7 +253,15 @@ EOT
         v.file_upload == null || (v.file_upload.authentication_type == null || (contains(["identityBased", "keyBased"], v.file_upload.authentication_type)))
       )
     ])
-    error_message = "must be one of: identityBased, keyBased"
+    error_message = "must be one of: \"identityBased\", \"keyBased\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.file_upload == null || (v.file_upload.identity_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.file_upload.identity_id))))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -261,7 +277,7 @@ EOT
         v.endpoint == null || alltrue([for item in v.endpoint : (item.type == null || (contains(["AzureIotHub.StorageContainer", "AzureIotHub.ServiceBusQueue", "AzureIotHub.ServiceBusTopic", "AzureIotHub.EventHub"], item.type)))])
       )
     ])
-    error_message = "must be one of: AzureIotHub.StorageContainer, AzureIotHub.ServiceBusQueue, AzureIotHub.ServiceBusTopic, AzureIotHub.EventHub"
+    error_message = "must be one of: \"AzureIotHub.StorageContainer\", \"AzureIotHub.ServiceBusQueue\", \"AzureIotHub.ServiceBusTopic\", \"AzureIotHub.EventHub\""
   }
   validation {
     condition = alltrue([
@@ -269,7 +285,15 @@ EOT
         v.endpoint == null || alltrue([for item in v.endpoint : (item.authentication_type == null || (contains(["identityBased", "keyBased"], item.authentication_type)))])
       )
     ])
-    error_message = "must be one of: identityBased, keyBased"
+    error_message = "must be one of: \"identityBased\", \"keyBased\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.endpoint == null || alltrue([for item in v.endpoint : (item.identity_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.identity_id))))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -309,7 +333,7 @@ EOT
         v.endpoint == null || alltrue([for item in v.endpoint : (item.encoding == null || (contains(["Avro", "AvroDeflate", "JSON"], item.encoding)))])
       )
     ])
-    error_message = "must be one of: Avro, AvroDeflate, JSON"
+    error_message = "must be one of: \"Avro\", \"AvroDeflate\", \"JSON\""
   }
   validation {
     condition = alltrue([
@@ -365,7 +389,7 @@ EOT
         v.route == null || alltrue([for item in v.route : (item.source == null || (contains(["DeviceConnectionStateEvents", "DeviceJobLifecycleEvents", "DeviceLifecycleEvents", "DeviceMessages", "DigitalTwinChangeEvents", "Invalid", "TwinChangeEvents"], item.source)))])
       )
     ])
-    error_message = "must be one of: DeviceConnectionStateEvents, DeviceJobLifecycleEvents, DeviceLifecycleEvents, DeviceMessages, DigitalTwinChangeEvents, Invalid, TwinChangeEvents"
+    error_message = "must be one of: \"DeviceConnectionStateEvents\", \"DeviceJobLifecycleEvents\", \"DeviceLifecycleEvents\", \"DeviceMessages\", \"DigitalTwinChangeEvents\", \"Invalid\", \"TwinChangeEvents\""
   }
   validation {
     condition = alltrue([
@@ -389,7 +413,7 @@ EOT
         v.fallback_route == null || (v.fallback_route.source == null || (contains(["DeviceConnectionStateEvents", "DeviceJobLifecycleEvents", "DeviceLifecycleEvents", "DeviceMessages", "DigitalTwinChangeEvents", "Invalid", "TwinChangeEvents"], v.fallback_route.source)))
       )
     ])
-    error_message = "must be one of: DeviceConnectionStateEvents, DeviceJobLifecycleEvents, DeviceLifecycleEvents, DeviceMessages, DigitalTwinChangeEvents, Invalid, TwinChangeEvents"
+    error_message = "must be one of: \"DeviceConnectionStateEvents\", \"DeviceJobLifecycleEvents\", \"DeviceLifecycleEvents\", \"DeviceMessages\", \"DigitalTwinChangeEvents\", \"Invalid\", \"TwinChangeEvents\""
   }
   validation {
     condition = alltrue([
@@ -405,7 +429,7 @@ EOT
         v.network_rule_set == null || alltrue([for item in v.network_rule_set : (item.default_action == null || (contains(["Allow", "Deny"], item.default_action)))])
       )
     ])
-    error_message = "must be one of: Allow, Deny"
+    error_message = "must be one of: \"Allow\", \"Deny\""
   }
   validation {
     condition = alltrue([
@@ -429,7 +453,7 @@ EOT
         v.network_rule_set == null || alltrue([for item in v.network_rule_set : (item.ip_rule == null || alltrue([for item in item.ip_rule : (item.action == null || (contains(["Allow"], item.action)))]))])
       )
     ])
-    error_message = "must be one of: Allow"
+    error_message = "must be one of: \"Allow\""
   }
   validation {
     condition = alltrue([
@@ -453,7 +477,7 @@ EOT
         v.min_tls_version == null || (contains(["1.2"], v.min_tls_version))
       )
     ])
-    error_message = "must be one of: 1.2"
+    error_message = "must be one of: \"1.2\""
   }
   validation {
     condition = alltrue([
@@ -461,7 +485,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iothubs : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -471,6 +503,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 21 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 14 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
